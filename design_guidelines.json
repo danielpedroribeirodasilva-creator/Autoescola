@@ -1,0 +1,108 @@
+{
+  "identity": {
+    "name": "CNH FÁCIL",
+    "mission": "Democratize access to driving education by connecting students with the best instructors and schools via a modern, Uber-like experience.",
+    "tone": "Professional, Trustworthy, Efficient, Encouraging",
+    "archetype": "The Performance Pro (Efficiency) + Organic Growth (Education)"
+  },
+  "typography": {
+    "font_family": {
+      "headings": "Manrope, sans-serif",
+      "body": "Inter, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-4xl md:text-5xl font-bold tracking-tight",
+      "h2": "text-3xl md:text-4xl font-bold tracking-tight",
+      "h3": "text-2xl font-semibold tracking-tight",
+      "body_lg": "text-lg leading-relaxed",
+      "body_base": "text-base leading-relaxed",
+      "caption": "text-sm text-muted-foreground"
+    },
+    "instructions": "Use Manrope for all headings to give a modern, friendly tech feel. Use Inter for body text for maximum legibility at small sizes (mobile maps)."
+  },
+  "colors": {
+    "primary": {
+      "name": "Royal Blue",
+      "hex": "#2563EB",
+      "tailwind": "bg-blue-600",
+      "usage": "Primary actions, buttons, active states, branding"
+    },
+    "secondary": {
+      "name": "Emerald Green",
+      "hex": "#10B981",
+      "tailwind": "bg-emerald-500",
+      "usage": "Success states, verification badges, 'Go' signals, price tags"
+    },
+    "background": {
+      "default": "#F8FAFC",
+      "paper": "#FFFFFF",
+      "dark": "#0F172A"
+    },
+    "text": {
+      "primary": "#0F172A",
+      "secondary": "#64748B",
+      "muted": "#94A3B8"
+    },
+    "status": {
+      "error": "#EF4444",
+      "warning": "#F59E0B",
+      "success": "#10B981"
+    }
+  },
+  "layout": {
+    "grid_system": "Mobile-first 4-column grid, expanding to 12-column on desktop. Use 'container mx-auto px-4' for standard page width.",
+    "spacing": "Generous spacing. Use p-6 or p-8 for cards. Gap-4 for tight lists, Gap-8 for sections.",
+    "radius": "rounded-xl (12px) for cards, rounded-full for buttons and inputs.",
+    "shadows": "shadow-sm for cards, shadow-md for floating elements (map search bar), shadow-lg for modals."
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-blue-600 hover:bg-blue-700 text-white rounded-full px-6 py-3 font-semibold shadow-sm transition-all active:scale-95",
+      "secondary": "bg-white border border-slate-200 text-slate-900 hover:bg-slate-50 rounded-full px-6 py-3 font-medium transition-all",
+      "ghost": "text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-full px-4 py-2 transition-all"
+    },
+    "cards": {
+      "default": "bg-white rounded-xl border border-slate-100 shadow-sm p-6 hover:shadow-md transition-shadow",
+      "interactive": "cursor-pointer hover:border-blue-200 hover:shadow-md transition-all"
+    },
+    "inputs": {
+      "default": "h-12 rounded-lg border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all bg-white"
+    },
+    "map_elements": {
+      "pin": "Custom SVG pins. Blue for Instructors, Green for Schools. Pulse effect for 'Premium' providers.",
+      "search_bar": "Floating absolute top-4 left-4 right-4 z-[1000] bg-white shadow-lg rounded-full px-4 h-12 flex items-center"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "Use backdrop-blur-md bg-white/80 for floating map controls and bottom navigation.",
+    "gradients": "Subtle mesh gradients for 'Premium' plan backgrounds (Blue to Emerald).",
+    "icons": "Lucide React icons. Stroke width 2px. Rounded line caps."
+  },
+  "image_urls": {
+    "hero_instructor": "https://images.unsplash.com/photo-1630406144797-821be1f35d75?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "premium_car": "https://images.unsplash.com/photo-1659772338512-2d597aee508c?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "brazil_flag_car": "https://images.unsplash.com/photo-1554068741-2456f561031a?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "map_placeholder": "https://images.unsplash.com/photo-1659722353001-55dc1a93e2ad?crop=entropy&cs=srgb&fm=jpg&q=85"
+  },
+  "instructions_to_main_agent": [
+    "Implement a 'Mobile-First' approach. The Map is the main interface.",
+    "Use 'Manrope' font from Google Fonts. Add it to index.html or import in CSS.",
+    "For the Map, use 'react-leaflet'. Ensure the map container has a defined height (calc(100vh - nav_height)).",
+    "Use 'Lucide React' for all icons.",
+    "Create a 'BottomNavigation' component for mobile users (Home, Search, Profile).",
+    "Ensure all forms (Login, Register) have client-side validation using Zod or similar.",
+    "The 'Premium' profile should have a distinct visual style (gold/gradient border or badge).",
+    "Mock the 'Mercado Pago' checkout with a success modal.",
+    "Mock the 'GPS' location with a default center (e.g., São Paulo) if geolocation fails.",
+    "Use 'sonner' for all toast notifications (success, error, info)."
+  ],
+  "universal_guidelines": [
+    "Do not use generic gradients. Use solid colors or subtle mesh gradients.",
+    "Ensure high contrast for text (Slate 900 on White).",
+    "Add 'data-testid' to all interactive elements.",
+    "Use 'framer-motion' for page transitions and modal appearances.",
+    "Never use 'alert()' for errors. Use Toasts.",
+    "Keep the UI clean. Avoid clutter. Use whitespace effectively."
+  ]
+}
