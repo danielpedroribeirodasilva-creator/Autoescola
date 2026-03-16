@@ -106,11 +106,11 @@ export default function MapPage() {
   
   // Filters
   const [filters, setFilters] = useState({
-    category: "",
-    minRating: "",
+    category: "all",
+    minRating: "all",
     maxPrice: "",
-    adapted: "",
-    providerType: ""
+    adapted: "all",
+    providerType: "all"
   });
 
   useEffect(() => {
@@ -137,11 +137,11 @@ export default function MapPage() {
   const fetchProviders = async () => {
     try {
       const params = new URLSearchParams();
-      if (filters.category) params.append("category", filters.category);
-      if (filters.minRating) params.append("min_rating", filters.minRating);
+      if (filters.category && filters.category !== "all") params.append("category", filters.category);
+      if (filters.minRating && filters.minRating !== "all") params.append("min_rating", filters.minRating);
       if (filters.maxPrice) params.append("max_price", filters.maxPrice);
       if (filters.adapted === "true") params.append("adapted", "true");
-      if (filters.providerType) params.append("provider_type", filters.providerType);
+      if (filters.providerType && filters.providerType !== "all") params.append("provider_type", filters.providerType);
 
       const response = await axios.get(`${API}/providers?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -295,11 +295,11 @@ export default function MapPage() {
                 variant="outline"
                 className="w-full"
                 onClick={() => setFilters({
-                  category: "",
-                  minRating: "",
+                  category: "all",
+                  minRating: "all",
                   maxPrice: "",
-                  adapted: "",
-                  providerType: ""
+                  adapted: "all",
+                  providerType: "all"
                 })}
                 data-testid="clear-filters-btn"
               >
