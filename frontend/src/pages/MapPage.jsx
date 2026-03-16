@@ -230,7 +230,7 @@ export default function MapPage() {
                     <SelectValue placeholder="Todos" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
+                    <SelectItem value="all">Todos</SelectItem>
                     <SelectItem value="instructor">Instrutores</SelectItem>
                     <SelectItem value="school">Autoescolas</SelectItem>
                   </SelectContent>
@@ -247,7 +247,7 @@ export default function MapPage() {
                     <SelectValue placeholder="Todas" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todas</SelectItem>
+                    <SelectItem value="all">Todas</SelectItem>
                     <SelectItem value="A">Categoria A (Moto)</SelectItem>
                     <SelectItem value="B">Categoria B (Carro)</SelectItem>
                     <SelectItem value="C">Categoria C (Caminhão)</SelectItem>
@@ -267,7 +267,7 @@ export default function MapPage() {
                     <SelectValue placeholder="Qualquer" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Qualquer</SelectItem>
+                    <SelectItem value="all">Qualquer</SelectItem>
                     <SelectItem value="3">3+ estrelas</SelectItem>
                     <SelectItem value="4">4+ estrelas</SelectItem>
                     <SelectItem value="4.5">4.5+ estrelas</SelectItem>
@@ -285,7 +285,7 @@ export default function MapPage() {
                     <SelectValue placeholder="Não importa" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Não importa</SelectItem>
+                    <SelectItem value="all">Não importa</SelectItem>
                     <SelectItem value="true">Sim</SelectItem>
                   </SelectContent>
                 </Select>
