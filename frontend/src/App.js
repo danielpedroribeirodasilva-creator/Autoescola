@@ -7,11 +7,13 @@ import axios from "axios";
 import WelcomePage from "./pages/WelcomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
-import ProfileSelectionPage from "./pages/ProfileSelectionPage";
-import MapPage from "./pages/MapPage";
-import ProviderProfilePage from "./pages/ProviderProfilePage";
+import HomePage from "./pages/HomePage";
 import PlansPage from "./pages/PlansPage";
-import MyProfilePage from "./pages/MyProfilePage";
+import CheckoutPage from "./pages/CheckoutPage";
+import MyServicesPage from "./pages/MyServicesPage";
+import SearchInstructorsPage from "./pages/SearchInstructorsPage";
+import MessagesPage from "./pages/MessagesPage";
+import ProfilePage from "./pages/ProfilePage";
 import AdminDashboard from "./pages/AdminDashboard";
 import BlockedPage from "./pages/BlockedPage";
 
@@ -67,6 +69,7 @@ export const AuthProvider = ({ children }) => {
           headers: { Authorization: `Bearer ${token}` }
         });
         setUser(response.data);
+        return response.data;
       } catch (error) {
         console.error("Refresh error:", error);
       }
@@ -81,7 +84,7 @@ export const AuthProvider = ({ children }) => {
 };
 
 // Protected Route
-const ProtectedRoute = ({ children, requireProfile = false, requireAdmin = false }) => {
+const ProtectedRoute = ({ children, requireAdmin = false, requireInstructor = false }) => {
   const { user, loading, token } = useAuth();
 
   if (loading) {
@@ -96,34 +99,23 @@ const ProtectedRoute = ({ children, requireProfile = false, requireAdmin = false
     return <Navigate to="/login" replace />;
   }
 
-  if (user.blocked && !user.is_admin) {
+  // Check if blocked (redirect to blocked page, except for plans page)
+  if (user.blocked && !["admin", "sub_admin"].includes(user.role)) {
     return <Navigate to="/blocked" replace />;
   }
 
-  if (requireAdmin && !user.is_admin) {
-    return <Navigate to="/map" replace />;
+  if (requireAdmin && !["admin", "sub_admin"].includes(user.role)) {
+    return <Navigate to="/home" replace />;
   }
 
-  if (requireProfile && !user.user_type && !user.is_admin) {
-    return <Navigate to="/select-profile" replace />;
+  if (requireInstructor && !["instructor", "premium", "admin", "sub_admin"].includes(user.role)) {
+    return <Navigate to="/home" replace />;
   }
 
   return children;
 };
 
 function App() {
-  // Seed data on app load
-  useEffect(() => {
-    const seedData = async () => {
-      try {
-        await axios.post(`${API}/seed`);
-      } catch (error) {
-        console.log("Seed already done or error:", error.message);
-      }
-    };
-    seedData();
-  }, []);
-
   return (
     <AuthProvider>
       <BrowserRouter>
@@ -135,46 +127,62 @@ function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/blocked" element={<BlockedPage />} />
 
-          {/* Profile Selection */}
-          <Route
-            path="/select-profile"
-            element={
-              <ProtectedRoute>
-                <ProfileSelectionPage />
-              </ProtectedRoute>
-            }
-          />
-
           {/* Main App Routes */}
           <Route
-            path="/map"
+            path="/home"
             element={
-              <ProtectedRoute requireProfile>
-                <MapPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/provider/:id"
-            element={
-              <ProtectedRoute requireProfile>
-                <ProviderProfilePage />
+              <ProtectedRoute>
+                <HomePage />
               </ProtectedRoute>
             }
           />
           <Route
             path="/plans"
             element={
-              <ProtectedRoute requireProfile>
+              <ProtectedRoute>
                 <PlansPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/checkout/:planType"
+            element={
+              <ProtectedRoute>
+                <CheckoutPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/search"
+            element={
+              <ProtectedRoute>
+                <SearchInstructorsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/messages"
+            element={
+              <ProtectedRoute>
+                <MessagesPage />
               </ProtectedRoute>
             }
           />
           <Route
             path="/profile"
             element={
-              <ProtectedRoute requireProfile>
-                <MyProfilePage />
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Instructor Routes */}
+          <Route
+            path="/services"
+            element={
+              <ProtectedRoute requireInstructor>
+                <MyServicesPage />
               </ProtectedRoute>
             }
           />

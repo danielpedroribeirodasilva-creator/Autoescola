@@ -5,10 +5,19 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Checkbox } from "../components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
 import { Car, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
 import { API, useAuth } from "../App";
+
+const STATES = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -21,6 +30,8 @@ export default function RegisterPage() {
     email: "",
     phone: "",
     password: "",
+    city: "",
+    state: "",
     accepted_terms: false
   });
 
@@ -54,6 +65,11 @@ export default function RegisterPage() {
       return;
     }
 
+    if (!form.city || !form.state) {
+      toast.error("Informe sua cidade e estado");
+      return;
+    }
+
     if (form.password.length < 6) {
       toast.error("A senha deve ter pelo menos 6 caracteres");
       return;
@@ -72,10 +88,10 @@ export default function RegisterPage() {
       login(token, user);
       toast.success("Conta criada com sucesso!");
       
-      if (user.is_admin) {
+      if (user.role === "admin") {
         navigate("/admin");
       } else {
-        navigate("/select-profile");
+        navigate("/home");
       }
     } catch (error) {
       const message = error.response?.data?.detail || "Erro ao criar conta";
@@ -175,6 +191,38 @@ export default function RegisterPage() {
                   data-testid="phone-input"
                   className="h-12"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="city">Cidade</Label>
+                  <Input
+                    id="city"
+                    type="text"
+                    placeholder="Sua cidade"
+                    value={form.city}
+                    onChange={(e) => setForm({ ...form, city: e.target.value })}
+                    required
+                    data-testid="city-input"
+                    className="h-12"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="state">Estado</Label>
+                  <Select
+                    value={form.state}
+                    onValueChange={(v) => setForm({ ...form, state: v })}
+                  >
+                    <SelectTrigger className="h-12" data-testid="state-select">
+                      <SelectValue placeholder="UF" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATES.map(uf => (
+                        <SelectItem key={uf} value={uf}>{uf}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               <div className="space-y-2">

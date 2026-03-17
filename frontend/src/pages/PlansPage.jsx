@@ -3,27 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "../components/ui/dialog";
-import { ArrowLeft, Check, Crown, Loader2, Copy, QrCode } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, Check, Crown, Briefcase } from "lucide-react";
 import axios from "axios";
 import { API, useAuth } from "../App";
 
 export default function PlansPage() {
   const navigate = useNavigate();
-  const { token, user, refreshUser } = useAuth();
+  const { token, user } = useAuth();
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedPlan, setSelectedPlan] = useState(null);
-  const [paymentDialog, setPaymentDialog] = useState(false);
-  const [paymentData, setPaymentData] = useState(null);
-  const [processingPayment, setProcessingPayment] = useState(false);
-  const [checkingStatus, setCheckingStatus] = useState(false);
 
   useEffect(() => {
     fetchPlans();
@@ -34,67 +22,11 @@ export default function PlansPage() {
       const response = await axios.get(`${API}/plans`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      // Filter plans for user type
-      const userPlans = response.data.filter(p => {
-        if (user?.user_type === "client") return p.user_type === "client";
-        if (user?.user_type === "instructor") return p.user_type === "instructor";
-        if (user?.user_type === "instructor_premium") return p.user_type === "instructor_premium";
-        if (user?.user_type === "driving_school") return p.user_type === "driving_school";
-        return true;
-      });
-      setPlans(userPlans.length > 0 ? userPlans : response.data);
+      setPlans(response.data);
     } catch (error) {
-      toast.error("Erro ao carregar planos");
+      console.error("Error fetching plans:", error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSelectPlan = async (plan) => {
-    setSelectedPlan(plan);
-    setProcessingPayment(true);
-    setPaymentDialog(true);
-
-    try {
-      const response = await axios.post(
-        `${API}/payments/create`,
-        { plan_id: plan.id },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setPaymentData(response.data);
-    } catch (error) {
-      toast.error("Erro ao criar pagamento");
-      setPaymentDialog(false);
-    } finally {
-      setProcessingPayment(false);
-    }
-  };
-
-  const copyPixCode = () => {
-    if (paymentData?.pix_copy_paste) {
-      navigator.clipboard.writeText(paymentData.pix_copy_paste);
-      toast.success("Código PIX copiado!");
-    }
-  };
-
-  const simulatePayment = async () => {
-    if (!paymentData?.payment_id) return;
-
-    setCheckingStatus(true);
-    try {
-      await axios.post(
-        `${API}/payments/${paymentData.payment_id}/simulate-approval`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      toast.success("Pagamento aprovado!");
-      await refreshUser();
-      setPaymentDialog(false);
-      navigate("/map");
-    } catch (error) {
-      toast.error("Erro ao processar pagamento");
-    } finally {
-      setCheckingStatus(false);
     }
   };
 
@@ -104,6 +36,9 @@ export default function PlansPage() {
       currency: "BRL"
     }).format(value);
   };
+
+  const isInstructor = ["instructor", "premium", "admin", "sub_admin"].includes(user?.role);
+  const isPremium = user?.role === "premium";
 
   if (loading) {
     return (
@@ -126,20 +61,32 @@ export default function PlansPage() {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <h1 className="font-semibold text-lg">Planos e Assinatura</h1>
+          <h1 className="font-semibold text-lg">Planos</h1>
         </div>
       </div>
 
       <div className="max-w-4xl mx-auto p-4">
-        {/* Current Subscription */}
-        {user?.subscription_active && (
+        {/* Current Status */}
+        {user?.role === "client" && (
+          <Card className="mb-6 border-blue-200 bg-blue-50">
+            <CardContent className="p-6">
+              <h3 className="font-semibold text-blue-900 mb-2">Você é um Cliente</h3>
+              <p className="text-sm text-blue-700">
+                Clientes podem buscar instrutores gratuitamente. Para oferecer serviços, 
+                assine um dos planos abaixo.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
+        {isInstructor && !isPremium && user?.role !== "admin" && (
           <Card className="mb-6 border-emerald-200 bg-emerald-50">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-semibold text-emerald-900">Assinatura Ativa</h3>
+                  <h3 className="font-semibold text-emerald-900">Plano Instrutor Ativo</h3>
                   <p className="text-sm text-emerald-700">
-                    Válida até {user.subscription_expires_at ? new Date(user.subscription_expires_at).toLocaleDateString("pt-BR") : "Ilimitado"}
+                    {user?.remaining_days} dias restantes • Renove ou faça upgrade para Premium
                   </p>
                 </div>
                 <Badge className="bg-emerald-500">Ativo</Badge>
@@ -148,150 +95,129 @@ export default function PlansPage() {
           </Card>
         )}
 
-        {/* Plans Grid */}
-        <div className="grid md:grid-cols-2 gap-4">
-          {plans.map((plan) => (
-            <Card
-              key={plan.id}
-              className={`relative overflow-hidden ${
-                plan.user_type === "instructor_premium"
-                  ? "border-blue-200 bg-gradient-to-br from-blue-50 to-white"
-                  : ""
-              }`}
-              data-testid={`plan-${plan.id}`}
-            >
-              {plan.user_type === "instructor_premium" && (
-                <div className="absolute top-4 right-4">
+        {isPremium && (
+          <Card className="mb-6 border-blue-200 bg-gradient-to-r from-blue-50 to-purple-50">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
                   <Crown className="w-6 h-6 text-blue-600" />
+                  <div>
+                    <h3 className="font-semibold text-blue-900">Plano Premium Ativo</h3>
+                    <p className="text-sm text-blue-700">
+                      {user?.remaining_days} dias restantes • Você está no topo da busca!
+                    </p>
+                  </div>
                 </div>
-              )}
-              <CardHeader>
-                <CardTitle>{plan.name}</CardTitle>
-                <CardDescription>{plan.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="mb-4">
-                  <span className="text-3xl font-bold text-slate-900">
-                    {formatCurrency(plan.price)}
-                  </span>
-                  <span className="text-slate-500">/{plan.duration_days} dias</span>
-                </div>
+                <Badge className="bg-blue-500">Premium</Badge>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-                <ul className="space-y-2 mb-6">
-                  {plan.features?.map((feature, i) => (
-                    <li key={i} className="flex items-center gap-2 text-sm text-slate-600">
-                      <Check className="w-4 h-4 text-emerald-500" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
+        {/* Plans Grid */}
+        <div className="grid md:grid-cols-2 gap-6">
+          {/* Instructor Plan */}
+          <Card className="relative">
+            <CardHeader>
+              <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center mb-4">
+                <Briefcase className="w-6 h-6 text-emerald-600" />
+              </div>
+              <CardTitle>Plano Instrutor</CardTitle>
+              <CardDescription>Comece a oferecer seus serviços</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="mb-6">
+                <span className="text-4xl font-bold text-slate-900">{formatCurrency(500)}</span>
+                <span className="text-slate-500">/30 dias</span>
+              </div>
 
-                <Button
-                  className="w-full"
-                  onClick={() => handleSelectPlan(plan)}
-                  disabled={user?.subscription_active}
-                  data-testid={`select-plan-${plan.id}`}
-                >
-                  {user?.subscription_active ? "Plano Ativo" : "Assinar Agora"}
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+              <ul className="space-y-3 mb-6">
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <Check className="w-5 h-5 text-emerald-500" />
+                  Criar e gerenciar serviços
+                </li>
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <Check className="w-5 h-5 text-emerald-500" />
+                  Aparecer na busca de instrutores
+                </li>
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <Check className="w-5 h-5 text-emerald-500" />
+                  Receber mensagens de clientes
+                </li>
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <Check className="w-5 h-5 text-emerald-500" />
+                  Cronômetro de 30 dias
+                </li>
+              </ul>
+
+              <Button
+                className="w-full h-12 bg-emerald-500 hover:bg-emerald-600"
+                onClick={() => navigate("/checkout/instructor")}
+                disabled={isInstructor && user?.role !== "client"}
+                data-testid="select-instructor-plan"
+              >
+                {isInstructor ? "Plano Atual" : "Assinar Instrutor"}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Premium Plan */}
+          <Card className="relative border-blue-200 bg-gradient-to-br from-blue-50/50 to-white">
+            <div className="absolute top-4 right-4">
+              <Badge className="bg-blue-500">Recomendado</Badge>
+            </div>
+            <CardHeader>
+              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4">
+                <Crown className="w-6 h-6 text-blue-600" />
+              </div>
+              <CardTitle>Plano Premium</CardTitle>
+              <CardDescription>Destaque-se no topo da busca</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="mb-6">
+                <span className="text-4xl font-bold text-slate-900">{formatCurrency(300)}</span>
+                <span className="text-slate-500">/90 dias</span>
+              </div>
+
+              <ul className="space-y-3 mb-6">
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <Check className="w-5 h-5 text-blue-500" />
+                  Todos os benefícios do Instrutor
+                </li>
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <Check className="w-5 h-5 text-blue-500" />
+                  <strong>Aparecer no TOPO da busca</strong>
+                </li>
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <Check className="w-5 h-5 text-blue-500" />
+                  Badge Premium visível
+                </li>
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <Check className="w-5 h-5 text-blue-500" />
+                  Cronômetro de 90 dias
+                </li>
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <Check className="w-5 h-5 text-blue-500" />
+                  Suporte prioritário
+                </li>
+              </ul>
+
+              <Button
+                className="w-full h-12 bg-blue-600 hover:bg-blue-700"
+                onClick={() => navigate("/checkout/premium")}
+                disabled={isPremium}
+                data-testid="select-premium-plan"
+              >
+                {isPremium ? "Plano Atual" : "Assinar Premium"}
+              </Button>
+            </CardContent>
+          </Card>
         </div>
 
-        {plans.length === 0 && (
-          <div className="text-center py-12 text-slate-500">
-            Nenhum plano disponível no momento
-          </div>
-        )}
+        <p className="text-center text-sm text-slate-400 mt-6">
+          Pagamento seguro via PIX • Ativação instantânea
+        </p>
       </div>
-
-      {/* Payment Dialog */}
-      <Dialog open={paymentDialog} onOpenChange={setPaymentDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Pagamento via PIX</DialogTitle>
-          </DialogHeader>
-
-          {processingPayment ? (
-            <div className="py-12 text-center">
-              <Loader2 className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
-              <p className="text-slate-600">Gerando código PIX...</p>
-            </div>
-          ) : paymentData ? (
-            <div className="space-y-6">
-              <div className="text-center">
-                <p className="text-sm text-slate-600 mb-2">Valor a pagar</p>
-                <p className="text-3xl font-bold text-slate-900">
-                  {formatCurrency(paymentData.amount)}
-                </p>
-                <p className="text-sm text-slate-500 mt-1">{paymentData.plan_name}</p>
-              </div>
-
-              {/* QR Code */}
-              {paymentData.pix_qr_code_base64 ? (
-                <div className="flex justify-center">
-                  <img
-                    src={`data:image/png;base64,${paymentData.pix_qr_code_base64}`}
-                    alt="QR Code PIX"
-                    className="w-48 h-48 border rounded-lg p-2"
-                  />
-                </div>
-              ) : (
-                <div className="flex justify-center">
-                  <div className="w-48 h-48 border rounded-lg p-2 flex items-center justify-center bg-slate-50">
-                    <QrCode className="w-24 h-24 text-slate-300" />
-                  </div>
-                </div>
-              )}
-
-              {/* PIX Copy Paste */}
-              {paymentData.pix_copy_paste && (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-center">Ou copie o código:</p>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={paymentData.pix_copy_paste}
-                      readOnly
-                      className="flex-1 px-3 py-2 text-sm border rounded-lg bg-slate-50 truncate"
-                    />
-                    <Button variant="outline" size="icon" onClick={copyPixCode}>
-                      <Copy className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* Simulate Payment (for testing) */}
-              <div className="border-t pt-4">
-                <p className="text-xs text-slate-400 text-center mb-3">
-                  Ambiente de teste - Simular pagamento
-                </p>
-                <Button
-                  className="w-full bg-emerald-500 hover:bg-emerald-600"
-                  onClick={simulatePayment}
-                  disabled={checkingStatus}
-                  data-testid="simulate-payment-btn"
-                >
-                  {checkingStatus ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Processando...
-                    </>
-                  ) : (
-                    "Simular Pagamento Aprovado"
-                  )}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="py-12 text-center text-slate-500">
-              Erro ao gerar pagamento. Tente novamente.
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
